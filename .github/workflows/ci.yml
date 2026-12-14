@@ -1,0 +1,39 @@
+name: Verify Lean 4 Proofs & Python Code
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lean4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4 toolchain
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache and build
+        run: |
+          lake exe cache get FeedbackListDecoding
+          lake build
+      - name: Audit axioms (zero sorry, standard axioms only)
+        run: |
+          OUT=$(lake env lean FeedbackListDecoding/Main.lean 2>&1)
+          echo "$OUT"
+          echo "$OUT" | grep -q "exact_list_decoding_radius"
+          if echo "$OUT" | grep -qi "sorry"; then
+            echo "ERROR: sorry detected in axiom audit!" >&2
+            exit 1
+          fi
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run exhaustive and 2^100 compressed codec checks
+        run: python3 python/compressed_feedback_code.py

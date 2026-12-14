@@ -1,0 +1,233 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\Bern}{\mathrm{Bern}}
+
+\title{Exact List-Decoding Radius and Zero-Rate Error Exponent for Binary Codes with Noiseless Feedback}
+\author{singletaps\thanks{Human supervision, problem selection, verification, and publication; mathematical proof discovery, formalization, and code verification were developed collaboratively with AI reasoning assistants (Gemini and GPT/Codex). Every main theorem in this note is machine-checked without \texttt{sorry} in Lean~4.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the exact $L$-list-decoding radius of binary error-correcting codes with noiseless feedback for every fixed list size $L \ge 1$:
+\[
+  \rho_L = \frac{2^L - 1}{2^{L+1} - 1} = \frac{1}{2} - \frac{1}{2^{L+2} - 2}.
+\]
+This resolves the open problem posed by Gupta and Zhang (ITCS~2025, \texttt{arXiv:2410.01951}), who proved $\rho_2 = 3/7$, established the upper bound $\rho_L$ for all $L \ge 1$, and showed that the classical sorted-alternating Spencer--Winkler strategy fails to reach $7/15$ already at $L = 3$.
+
+The key construction smooths a \emph{non-convex} dyadically weighted order-statistic potential $F(x) = \sum_{j=1}^{L+1} 2^{j-1} x_{[j]}$ via $\log$-$\sum$-$\exp$ infimal convolution. Because the weights strictly increase on descending coordinates, no non-trivial tie block can occur inside the top $L+1$ coordinates at any global minimizer, forcing the peeled head weights to be exact powers of two $1, 2, \dots, 2^{d-1}$ while capping all tail weights at $2^d$. Two-stage greedy sign balancing then keeps the weighted imbalance within $[-1, 1]$ at every round.
+
+From the same potential we obtain:
+(i) positive-rate deterministic feedback codes achieving rate up to $\KL(\Bern(e)\,\|\,\Bern(\rho_L))$ for every $0 \le e < \rho_L$, with explicit polynomial-time $O(t+L)$-bucket compressed encoding and decoding;
+(ii) a single horizon-independent strategy satisfying the anytime prefix bound $c_{(L+1)}(t) \ge \rho_L t - \sqrt{t \ln m}$ for all $t \ge 1$; and
+(iii) the exact zero-rate $L$-list-decoding error exponent over $\mathrm{BSC}(p)$ with noiseless feedback,
+\[
+  E_{f,L}(0, p) = -\ln\!\left(p^{\rho_L}(1-p)^{1-\rho_L} + p^{1-\rho_L}(1-p)^{\rho_L}\right),
+\]
+universally in $p \in (0, 1/2)$, generalizing Berlekamp (1964) and Zigangirov (1976) from $L=1$ to all fixed $L \ge 1$.
+All main theorems are formally verified in Lean~4 (zero \texttt{sorry}, standard axioms only).
+\end{abstract}
+
+\section{Introduction}
+
+In binary communication with noiseless feedback, a sender wishes to transmit one of $m$ messages over $N$ uses of a binary channel; after each transmission $t \in \{1,\dots,N\}$, the sender noiselessly observes the received bit $y_t \in \{-1, +1\}$ before choosing the next bit. In $L$-list decoding, the receiver outputs a list of at most $L$ messages and succeeds if the true message belongs to the list.
+
+For unique decoding ($L=1$), Berlekamp~\cite{Berlekamp1964} proved that the optimal adversarial error fraction is $\rho_1 = 1/3$ (matching Zigangirov's~\cite{Zigangirov1976} zero-rate $\mathrm{BSC}(p)$ feedback reliability function $E_f(0,p) = -\ln(p^{1/3}(1-p)^{2/3} + p^{2/3}(1-p)^{1/3})$). Six decades later, Gupta and Zhang~\cite{GuptaZhang2025} initiated a systematic study of binary list decoding with noiseless feedback: they established $\rho_2 = 3/7$, proved the general upper bound
+\[
+  \rho_L = \frac{2^L - 1}{2^{L+1} - 1} = \frac{1}{2} - \frac{1}{2^{L+2} - 2}
+\]
+for all $L \ge 1$, and proved that the natural sorted-alternating Spencer--Winkler strategy is strictly bounded away from $7/15$ at $L=3$ (by $31/67 + \epsilon$), leaving whether $\rho_L$ is achievable for $L \ge 3$ as an explicit open problem.
+
+\paragraph{Main results.} Let $L \ge 1$, $K = L + 1$, $W = 2^{L+1} - 1$, and $\rho_L = \frac{2^L - 1}{2^{L+1} - 1} = \frac{W-1}{2W}$. A deterministic feedback strategy $\sigma$ maps each received prefix $y_{<t} \in \{-1,+1\}^{t-1}$ to a sign vector $s^{(t)} \in \{-1,+1\}^m$. After $t$ rounds, the mismatch count of message $i \in \{1,\dots,m\}$ is $c_i(t) = |\{j \le t : s^{(j)}_i \ne y_j\}|$, and $c_{(K)}(t)$ denotes the $K$-th smallest mismatch count.
+
+\begin{theorem}[Positive-rate achievability and exact radius]\label{thm:main-adv}
+For every $L \ge 1$:
+\begin{enumerate}
+  \item \emph{(Positive rate up to $\rho_L$.)} For every $m \ge L+1$, $\alpha > 0$, and $N \ge 1$, the deterministic peeling-and-greedy strategy with inverse temperature $\alpha$ guarantees on every received transcript $y \in \{-1,+1\}^N$ that at most $L$ messages satisfy
+  \[
+    c_i(N) < \frac{-N \ln\!\bigl(1 - \rho_L + \rho_L e^{-2\alpha}\bigr) - \ln m}{2\alpha}.
+  \]
+  Consequently, for every $0 \le e < \rho_L$ and every rate $0 < R < \KL(\Bern(e)\,\|\,\Bern(\rho_L))$, there exists $\alpha > 0$ such that for all $N \ge 1$ and $m \ge L+1$ with $\ln m \le R N$, the minimum-mismatch $L$-list decoder recovers every true message subjected to at most $eN$ adversarial bit flips.
+  \item \emph{(Anytime prefix guarantee.)} For every $m \ge \max(L+1, 2)$, a single horizon-independent deterministic strategy guarantees on every transcript $y$ of every length $t \ge 1$ that
+  \[
+    c_{(L+1)}(t) \ge \rho_L t - \sqrt{t \ln m}.
+  \]
+  \item \emph{(Matching converse.)} For every $m \ge 2^{L+1} - 1$, every $N \ge 0$, every deterministic strategy $\sigma$, and every $L$-list decoder, there exists a message $i$ and transcript $y \in \{-1,+1\}^N$ with $c_i(N) \le \lceil \rho_L N \rceil$ such that the decoder misses $i$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact zero-rate $\mathrm{BSC}(p)$ list-decoding error exponent]\label{thm:main-bsc}
+Fix $L \ge 1$ and $p \in (0, 1/2)$, and set $q_0 = 1 - p$ and $\theta = \frac{1}{2}\ln(q_0/p)$.
+\begin{enumerate}
+  \item \emph{(Universal achievability.)} For any $m \ge \max(L+1, 2)$ and $N \ge 1$, the $p$-independent strategy with fixed $\alpha = \sqrt{2 \ln m / N}$ and the minimum-mismatch $L$-list decoder achieves, for every true message $i \in \{1,\dots,m\}$,
+  \[
+    \Pr_i[\text{miss}] \le \exp\!\bigl(\theta \sqrt{2 N \ln m}\bigr)\,\bigl(p^{\rho_L} q_0^{1-\rho_L} + p^{1-\rho_L} q_0^{\rho_L}\bigr)^N.
+  \]
+  \item \emph{(Matching converse.)} For any $m \ge W$, any $N \ge 1$, any deterministic feedback strategy $\sigma$, and any $L$-list decoder, the worst-case miss probability satisfies
+  \[
+    \max_{i \in \{1,\dots,m\}} \Pr_i[\text{miss}] \ge \frac{1}{W} \exp\!\bigl(-2\theta(\sqrt{WN} + 1)\bigr)\,\bigl(p^{\rho_L} q_0^{1-\rho_L} + p^{1-\rho_L} q_0^{\rho_L}\bigr)^N.
+  \]
+\end{enumerate}
+In particular, whenever $m(N) \ge W$ and $\frac{\ln m(N)}{N} \to 0$, the optimal minimax $L$-list error exponent equals $-\ln(p^{\rho_L} q_0^{1-\rho_L} + p^{1-\rho_L} q_0^{\rho_L})$.
+\end{theorem}
+
+\section{Non-Convex Order-Statistic Potential and Peeling}
+
+Center the state via $x_i(t) = t - 2 c_i(t)$, so that each received bit $b \in \{-1, +1\}$ updates $x \mapsto x + b s$, and $x_{[K]}(t) = t - 2 c_{(K)}(t)$ where $x_{[1]} \ge \dots \ge x_{[m]}$ are the descending order statistics.
+
+Define the dyadic weight vector $w_j = 2^{j-1}$ for $1 \le j \le K$ and $w_j = 0$ for $j > K$, with total weight $W = \sum_{j=1}^K w_j = 2^{L+1}-1$. Consider the piecewise-linear \emph{non-convex} potential
+\[
+  F(y) = \sum_{j=1}^{K} 2^{j-1} y_{[j]} \ge W y_{[K]},
+\]
+and its $\log$-$\sum$-$\exp$ infimal convolution at scale $\beta > 0$:
+\[
+  \phi_\beta(u) = W \beta \ln\!\left(\frac{1}{m}\sum_{i=1}^m e^{u_i / \beta}\right),
+  \qquad
+  G_\beta(x) = \inf_{y \in \R^m} \bigl(F(y) + \phi_\beta(x - y)\bigr).
+\]
+
+\paragraph{Basic properties of $G_\beta$.} Shifting $y \mapsto y + c \mathbf{1}$ preserves $F(y) + \phi_\beta(x-y)$. Choosing $c$ so that $\min_i (y_i - x_i) = 0$ yields $y \ge x$ (hence $F(y) \ge F(x)$) and $\phi_\beta(x-y) \ge -W\beta \ln m$, so
+\begin{equation}\label{eq:pot-sandwich}
+  F(x) - W \beta \ln m \le G_\beta(x) \le F(x).
+\end{equation}
+Moreover, by Jensen's inequality for the convex map $t \mapsto t^{\beta_2/\beta_1}$ when $0 < \beta_1 \le \beta_2$, $\phi_\beta(u)$ and hence $G_\beta(x)$ are non-increasing in $\beta$.
+
+\paragraph{Explicit peeling and global optimality certificate.} Sort the coordinates of $x$ in descending order $x_1 \ge \dots \ge x_m$ and let $q = e^{1/\beta} > 1$, $R_j = W - \sum_{i=1}^j 2^{i-1} = 2^{L+1} - 2^j$. Initialize $j = 0$. While
+\[
+  P_j \coloneqq R_j \frac{q^{x_{j+1}}}{\sum_{k=j+1}^m q^{x_k}} > 2^j,
+\]
+set $p_{j+1} = 2^j$ and increment $j$. Notice that $R_L = 2^L$, so at $j = L$ we necessarily have $P_L \le R_L = 2^L$, guaranteeing termination at some $d \in \{0, 1, \dots, L\}$. Assign the tail weights
+\[
+  p_i = R_d \frac{q^{x_i}}{\sum_{k=d+1}^m q^{x_k}} \qquad (i > d).
+\]
+Then $p_i > 0$ for all $i$, $\sum_{i=1}^m p_i = W$, $p_i = 2^{i-1}$ for $i \le d$, and $p_i \le P_d \le 2^d$ for all $i > d$.
+
+\begin{lemma}[Exact global minimizer]\label{lem:global-min}
+Define $y^*_i = x_i - \beta \ln p_i$ for $1 \le i \le m$. Then $y^*_1 > \dots > y^*_d > y^*_{d+1} = \dots = y^*_m$, and $y^*$ attains the global infimum $G_\beta(x) = F(y^*) + \phi_\beta(x - y^*)$.
+\end{lemma}
+\begin{proof}
+For $i < d$, $y^*_i - y^*_{i+1} = (x_i - x_{i+1}) + \beta \ln 2 > 0$. For $i > d$, $q^{y^*_i} = (\sum_{k>d} q^{x_k})/R_d$ is constant. If $d > 0$, the last peeling inequality $P_{d-1} > 2^{d-1}$ simplifies via $R_{d-1} = R_d + 2^{d-1}$ directly to $q^{x_d}/2^{d-1} > (\sum_{k>d} q^{x_k})/R_d$, giving $y^*_d > y^*_{d+1}$.
+
+To prove global optimality over all $v \in \R^m$, note first that sorting $v$ in descending order preserves $F(v)$ and cannot increase $\sum_i e^{(x_i-v_i)/\beta}$ by the rearrangement inequality $(e^{x_i/\beta}-e^{x_j/\beta})(e^{-v_i/\beta}-e^{-v_j/\beta}) \ge 0$. Thus we may assume $v_1 \ge \dots \ge v_m$. Since $e^{(x_i-y^*_i)/\beta} = p_i$ sums to $W$, Jensen's inequality for $\exp$ yields
+\[
+  \phi_\beta(x - v) - \phi_\beta(x - y^*)
+  = W\beta \ln\!\left(\sum_{i=1}^m \frac{p_i}{W} e^{(y^*_i - v_i)/\beta}\right)
+  \ge \sum_{i=1}^m p_i (y^*_i - v_i).
+\]
+Hence $(F(v) + \phi_\beta(x-v)) - (F(y^*) + \phi_\beta(x-y^*)) \ge \sum_{i=1}^m (w_i - p_i)(v_i - y^*_i)$. Let $C_j = \sum_{i=1}^j (w_i - p_i)$. Then $C_j = 0$ for $j \le d$; for $d < j \le K$, each $w_i \ge 2^d \ge p_i$ gives $C_j \ge 0$; for $j > K$, $C_j = \sum_{i>j} p_i \ge 0$; and $C_m = 0$. Summation by parts gives
+\[
+  \sum_{i=1}^m (w_i - p_i)(v_i - y^*_i)
+  = \sum_{j=1}^{m-1} C_j \bigl((v_j - v_{j+1}) - (y^*_j - y^*_{j+1})\bigr)
+  = \sum_{j=1}^{m-1} C_j (v_j - v_{j+1}) \ge 0,
+\]
+since $C_j (y^*_j - y^*_{j+1}) = 0$ for every $j$.
+\end{proof}
+
+\begin{lemma}[Two-stage dyadic greedy balancing and one-step bound]\label{lem:one-step}
+Assign signs $s_i \in \{-1, +1\}$ greedily in two stages: first over $i = d+1,\dots,m$ (choosing $s_i = +1$ if the running sum is $\le 0$ and $-1$ otherwise), then in reverse over $i = d, d-1, \dots, 1$. Then $\delta \coloneqq \sum_{i=1}^m p_i s_i$ satisfies $|\delta| \le 1$, and for either channel output $b \in \{-1,+1\}$ and $\alpha = 1/\beta$,
+\begin{equation}\label{eq:one-step}
+  G_\beta(x + b s) - G_\beta(x)
+  \le W\beta \ln\!\left(\cosh\alpha + \frac{b\delta}{W}\sinh\alpha\right)
+  \le b\delta + \frac{W}{2\beta}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Because every tail weight satisfies $0 \le p_i \le 2^d$, the tail partial sum stays in $[-2^d, 2^d]$. Processing $p_j = 2^{j-1}$ for $j = d, \dots, 1$ halves the bound from $2^j$ to $2^{j-1}$ at each step, ending with $|\delta| \le 2^0 = 1$.
+
+Using the old minimizer $y^*$ as a trial point for $x + bs$ and the identity $e^{b s_i \alpha} = \cosh\alpha + b s_i \sinh\alpha$ (for $s_i \in \{-1,+1\}$),
+\[
+  G_\beta(x + bs) - G_\beta(x)
+  \le \phi_\beta(x + bs - y^*) - \phi_\beta(x - y^*)
+  = W\beta \ln\!\left(\frac{\sum_i p_i e^{b s_i \alpha}}{W}\right)
+  = W\beta \ln\!\left(\cosh\alpha + \frac{b\delta}{W}\sinh\alpha\right).
+\]
+For $u = b\delta/W \in [-1,1]$, the map $h(\alpha) = \ln(\cosh\alpha + u\sinh\alpha)$ satisfies $h(0)=0$, $h'(0)=u$, and $h''(\alpha) = (1-u^2)(1-\tanh^2\alpha)/(1+u\tanh\alpha)^2 \le 1$, giving $h(\alpha) \le u\alpha + \alpha^2/2$ and the second inequality in~\eqref{eq:one-step}.
+\end{proof}
+
+\section{Proofs of Theorems~\ref{thm:main-adv} and~\ref{thm:main-bsc}}
+
+\paragraph{Proof of Theorem~\ref{thm:main-adv}.}
+\emph{Part 1 (Fixed $\alpha$).} Since $|\delta| \le 1$ and $\rho_L = \frac{W-1}{2W}$,
+\[
+  \cosh\alpha + \frac{b\delta}{W}\sinh\alpha
+  \le \cosh\alpha + \frac{1}{W}\sinh\alpha
+  = e^\alpha\bigl(1 - \rho_L + \rho_L e^{-2\alpha}\bigr).
+\]
+Summing~\eqref{eq:one-step} over $N$ rounds from $G_\beta(0) \le 0$ and applying $W x_{[K]}(N) - W\beta \ln m \le G_\beta(x(N))$ yields
+\[
+  c_{(K)}(N) = \frac{N - x_{[K]}(N)}{2} \ge \frac{-N \ln(1 - \rho_L + \rho_L e^{-2\alpha}) - \ln m}{2\alpha}.
+\]
+Optimizing $-2\alpha e - \ln(1-\rho_L+\rho_L e^{-2\alpha})$ over $\alpha > 0$ gives $\KL(\Bern(e)\,\|\,\Bern(\rho_L))$ at $e^{-2\alpha} = \frac{e(1-\rho_L)}{(1-e)\rho_L}$ (for $0 < e < \rho_L$, and $\alpha \to \infty$ as $e \downarrow 0$).
+
+\emph{Part 2 (Anytime prefix bound).} Set $\beta_j = \sqrt{j / \ln m}$ on round $j \ge 1$. Since $G_\beta$ is non-increasing in $\beta$, summing the quadratic bound in~\eqref{eq:one-step} together with $\sum_{j=1}^t j^{-1/2} \le 2\sqrt{t}$ and~\eqref{eq:pot-sandwich} gives
+\[
+  W x_{[K]}(t) \le t + W\Bigl(\beta_t \ln m + \frac{1}{2}\sum_{j=1}^t \beta_j^{-1}\Bigr) \le t + 2W\sqrt{t \ln m},
+\]
+whence $c_{(K)}(t) \ge \rho_L t - \sqrt{t \ln m}$.
+
+\emph{Part 3 (Matching converse).} Following the inductive argument of~\cite{GuptaZhang2025}, fix $W = 2^{L+1}-1$ messages. We prove by induction on $\ell + h$ that whenever $S$ has size $K_\ell = 2^{\ell+1}-1 = 2r_\ell + 1$, $h \ge 0$, and $\theta \in \Z$ satisfy $\min_{i \in S} c_i \ge \theta - h$ and $\sum_{i \in S} c_i \le K_\ell \theta - r_\ell h$, the adversary can force at least $\ell + 1$ messages in $S$ to end with mismatch count $\le \theta$:
+\begin{itemize}
+  \item If $h = 0$, then $c_i = \theta$ for all $i \in S$ ($K_\ell \ge \ell+1$).
+  \item If $\ell = 0$, $S = \{i_0\}$ and the adversary matches $s_{i_0}$ on all remaining rounds.
+  \item If $\ell, h \ge 1$ and $\min_{i \in S} c_i > \theta - h$, the adversary answers with the majority sign on $S$, incrementing at most $r_\ell$ messages and preserving the invariant for $(\ell, h-1)$.
+  \item If $\ell, h \ge 1$ and some $i_0 \in S$ attains $c_{i_0} = \theta - h$, then $i_0$ finishes $\le \theta$ unconditionally. Removing $i_0$ leaves $2r_\ell$ messages; the $r_\ell$ smallest satisfy $\sum_{i \in T} c_i \le \frac{1}{2}(K_\ell \theta - r_\ell h - (\theta - h)) = r_\ell \theta - r_{\ell-1} h$, invoking the induction hypothesis on $(\ell-1, h)$ to save $\ell$ more messages.
+\end{itemize}
+At $h = N$, $c \equiv 0$, $\theta = \lceil \rho_L N \rceil$ satisfies both invariants, proving $c_{(L+1)}(N) \le \lceil \rho_L N \rceil$.
+
+\paragraph{Proof of Theorem~\ref{thm:main-bsc}.}
+\emph{Universal achievability.} For fixed $0 < p < 1/2$, $q_0 = 1-p$, $\theta = \frac{1}{2}\ln(q_0/p)$, a transcript $y \in \{-1,+1\}^N$ has probability $(p q_0)^{N/2} e^{\theta x_i(N)}$ under true message $i$. If the minimum-mismatch $L$-list decoder misses $i$, then $x_i(N) \le x_{[K]}(N)$. Fixing $\beta = \sqrt{N / (2 \ln m)}$ (independent of $p$) and summing the quadratic bound in~\eqref{eq:one-step} gives $x_{[K]}(N) \le \frac{1}{W}\sum_{j=1}^N b_j \delta_j + \sqrt{2 N \ln m}$ on every transcript $b = (b_1,\dots,b_N)$. Summing over all $2^N$ transcripts as $2^N \E_{b \sim \mathrm{Unif}(\{-1,+1\}^N)}$ and peeling the predictable sequence $|\delta_j| \le 1$ yields
+\[
+  \Pr_i[\text{miss}]
+  \le e^{\theta\sqrt{2N\ln m}} (2\sqrt{p q_0})^N \E\!\left[\prod_{j=1}^N \cosh\!\left(\frac{\theta \delta_j}{W}\right)\right]
+  \le e^{\theta\sqrt{2N\ln m}} \bigl(2\sqrt{p q_0}\cosh(\theta/W)\bigr)^N.
+\]
+Substituting $e^{\theta/W} = (q_0/p)^{1/(2W)}$ gives $2\sqrt{p q_0}\cosh(\theta/W) = p^{\rho_L} q_0^{1-\rho_L} + p^{1-\rho_L} q_0^{\rho_L}$.
+
+\emph{Matching converse.} Fix $W$ messages $S \subseteq \{1,\dots,m\}$. On every transcript $y$, any $L$-list decoder misses at least one message in $S$ whose mismatch count is at most $f(y) \coloneqq c_{(K)}^S(y)$. Hence the average miss probability over $S$ is at least $\frac{q_0^N}{W} \sum_{y \in \{-1,+1\}^N} e^{-2\theta f(y)}$.
+
+Define an auxiliary law $Q$ on transcripts $y \in \{-1,+1\}^N$ as follows: at each step $t$, feed the sender's real query $s^{(t)}$ (based on the actual prefix $y_{<t}$) into the deterministic virtual adversary of Part~3 (whose internal state tracks only virtual counts $c'_i$), obtaining a virtual answer $b'_t$; set $y_t = b'_t$ with probability $1-z$ and $y_t = -b'_t$ with probability $z \in (0, 1/2)$ independently. Then $Q$ has exact Shannon entropy $H(Q) = N h_2(z)$, and for each $i \in S$, $M_i(N) = c_i(N) - (zN + (1-2z)c'_i(N))$ is a zero-mean martingale with $\E_Q[M_i(N)^2] = N z(1-z) \le N/4$. By Cauchy--Schwarz, $\E_Q[\max_{i \in S}|M_i(N)|] \le \frac{1}{2}\sqrt{WN}$, and since $c'_{(K)}(N) \le \lceil \rho_L N \rceil \le \rho_L N + 1$,
+\[
+  \E_Q[f] \le z N + (1-2z)(\rho_L N + 1) + \sqrt{WN}.
+\]
+Applying Gibbs' variational inequality $\sum_y e^{-2\theta f(y)} \ge \exp(H(Q) - 2\theta \E_Q[f])$ and choosing the optimal $z^* = \frac{(p/q_0)^{1-2\rho_L}}{1 + (p/q_0)^{1-2\rho_L}} \in (0, 1/2)$ gives
+\[
+  \max_{i \in S} \Pr_i[\text{miss}]
+  \ge \frac{1}{W} \exp\!\bigl(-2\theta(\sqrt{WN} + 1)\bigr)\bigl(p^{\rho_L} q_0^{1-\rho_L} + p^{1-\rho_L} q_0^{\rho_L}\bigr)^N.
+\]
+
+\section{Polynomial-Time Compressed Implementation and Formal Verification}
+
+For any rational parameter $q = a/b > 1$ (including fixed-$q$ positive-rate codes and the anytime schedule $q_j = 1 + 1/\lceil \sqrt{j/\lceil \log_2 m \rceil}\rceil$), candidates with identical mismatch count $c$ share the same exponential weight $v_c = a^{2(t-c)} b^{2c}$. Maintaining only the bucket histogram $(n_0, \dots, n_t)$ and recording at most $O(t+L)$ constant/alternating sign blocks per round gives deterministic encoding and inverse $L$-list decoding in time and space polynomial in $(N, \log m, L, \log a)$ without ever enumerating the $m$ messages. The standalone verifier \texttt{python/compressed\_feedback\_code.py} checks exact equivalence against the explicit reference implementation and KKT cone certificate over 8,160 prefixes ($L \in \{1,2,3,4\}$) and demonstrates an exact round-trip on $m = 2^{100}$ messages ($L = 3, N = 260$).
+
+All theorems above are formalized in Lean~4 (\texttt{FeedbackListDecoding/}) with zero \texttt{sorry} and only standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+
+\begin{thebibliography}{9}
+\bibitem{Berlekamp1964}
+E.~R.~Berlekamp, \emph{Block Coding with Noiseless Feedback}, Ph.D.\ thesis, MIT, 1964.
+
+\bibitem{Zigangirov1976}
+K.~Sh.~Zigangirov, \emph{On the number of correctable errors for transmission over a binary symmetric channel with feedback}, Problems of Information Transmission, 12(2):85--97, 1976.
+
+\bibitem{GuptaZhang2025}
+M.~Gupta and R.~Y.~Zhang, \emph{List Decoding Bounds for Binary Codes with Noiseless Feedback}, Proceedings of the 16th Innovations in Theoretical Computer Science Conference (ITCS~2025), LIPIcs Vol.~325, pp.~60:1--60:20, 2025. \texttt{arXiv:2410.01951}.
+\end{thebibliography}
+
+\end{document}
