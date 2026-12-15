@@ -1,14 +1,14 @@
-import FeedbackListDecoding.Defs
-import FeedbackListDecoding.GreedyBalance
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.Algebra.Order.Rearrangement
-import Mathlib.Algebra.BigOperators.Field
+module
+
+public import FeedbackListDecoding.GreedyBalance
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.Analysis.Convex.Jensen
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Data.Fin.Tuple.Sort
+public import Mathlib.Algebra.Order.Rearrangement
+public import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Non-Convex Dyadic Order-Statistic Potential and Exact Peeling Minimizer
@@ -26,6 +26,8 @@ This file formalizes the core potential method:
   `G_β(x + b s) - G_β(x) ≤ W β log (cosh(1/β) + (b δ / W) sinh(1/β))` with `|δ| ≤ 1`,
   and its quadratic relaxation `≤ b δ + W / (2 β)`.
 -/
+
+@[expose] public section
 
 namespace FeedbackListDecoding
 
@@ -325,7 +327,8 @@ lemma infConvObj_ge_self_sub {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : ℝ} (
       have : x i₀ - (y i₀ + c) = 0 := by linarith
       simp [this]
     rw [← hi₀]
-    exact Finset.single_le_sum (fun i _ => (Real.exp_pos _).le) (Finset.mem_univ i₀)
+    exact Finset.single_le_sum (fun i _ => (Real.exp_pos ((x i - (y i +
+        c)) / β)).le) (Finset.mem_univ i₀)
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
   have hlse : -(totalWeight L : ℝ) * β * Real.log (m : ℝ) ≤
       lseSmooth L β (fun i => x i - (y i + c)) := by
@@ -436,7 +439,8 @@ lemma lseSmooth_antitone_beta {m : ℕ} (hm : 0 < m) (L : ℕ) {β₁ β₂ : �
   rw [Real.log_rpow hpos1] at hlog
   have hW : (0 : ℝ) ≤ (totalWeight L : ℝ) := Nat.cast_nonneg _
   have hmul := mul_le_mul_of_nonneg_left hlog (mul_nonneg hW hβ₁.le)
-  have hsimp : (totalWeight L : ℝ) * β₁ * (p * Real.log ((∑ i : Fin m, Real.exp (u i / β₂)) / (m : ℝ))) =
+  have hsimp : (totalWeight L : ℝ) * β₁ * (p * Real.log ((∑ i : Fin m,
+      Real.exp (u i / β₂)) / (m : ℝ))) =
       (totalWeight L : ℝ) * β₂ * Real.log ((∑ i : Fin m, Real.exp (u i / β₂)) / (m : ℝ)) := by
     simp only [p]
     field_simp [hβ₁.ne']
@@ -549,7 +553,8 @@ lemma peelDepthAux_spec {m : ℕ} (L : ℕ) (v : Fin m → ℝ) (hm : L + 1 ≤ 
     j ≤ peelDepthAux L v hm j hj ∧
     (∀ (k : ℕ) (hk : k < peelDepthAux L v hm j hj), j ≤ k →
       (2 : ℝ) ^ k * tailSum v k <
-        remWeight L k * v ⟨k, lt_of_lt_of_le hk (le_trans (peelDepthAux_le_L L v hm j hj) (by omega))⟩) ∧
+        remWeight L k * v ⟨k, lt_of_lt_of_le hk (le_trans (peelDepthAux_le_L L v hm j hj)
+            (by omega))⟩) ∧
     remWeight L (peelDepthAux L v hm j hj) *
       v ⟨peelDepthAux L v hm j hj, lt_of_le_of_lt (peelDepthAux_le_L L v hm j hj) (by omega)⟩ ≤
       (2 : ℝ) ^ (peelDepthAux L v hm j hj) * tailSum v (peelDepthAux L v hm j hj) := by
@@ -619,7 +624,8 @@ lemma peelWeightsSorted_props {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : ℝ} 
     · exact div_pos (mul_pos hRd_pos (hv_pos i)) htd_pos
   · unfold peelWeightsSorted
     dsimp only
-    change ∑ i : Fin m, (if i.val < d then (2 : ℝ) ^ i.val else remWeight L d * v i / tailSum v d) = _
+    change ∑ i : Fin m, (if i.val < d then (2 : ℝ) ^ i.val else remWeight L d *
+        v i / tailSum v d) = _
     rw [Finset.sum_ite]
     have hhead_sum :
         ∑ i ∈ Finset.univ.filter (fun i : Fin m => i.val < d), (2 : ℝ) ^ i.val =
@@ -656,7 +662,8 @@ lemma peelWeightsSorted_props {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : ℝ} 
   · intro i hi
     unfold peelWeightsSorted
     dsimp only
-    change (if i.val < d then (2 : ℝ) ^ i.val else remWeight L d * v i / tailSum v d) = (2 : ℝ) ^ i.val
+    change (if i.val < d then (2 : ℝ) ^ i.val else remWeight L d * v i /
+        tailSum v d) = (2 : ℝ) ^ i.val
     simp [hi]
   · intro i hi
     unfold peelWeightsSorted
@@ -906,7 +913,8 @@ theorem peelMinimizerSorted_spec {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : �
           have hne : (Finset.univ : Finset (Fin m)).Nonempty := ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
           exact div_pos (Finset.sum_pos (fun i _ => Real.exp_pos _) hne) hm_pos
         exact mul_le_mul_of_nonneg_left
-          (Real.log_le_log hpos (div_le_div_of_nonneg_right (sum_exp_sortedDesc_le hβ hx u) hm_pos.le))
+          (Real.log_le_log hpos (div_le_div_of_nonneg_right
+              (sum_exp_sortedDesc_le hβ hx u) hm_pos.le))
           hWβ
       linarith
     refine le_trans ?_ hobj_rearr
@@ -1097,7 +1105,8 @@ theorem smoothPot_step_exact {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : ℝ} (
     let δ := peelingDelta L hm β x
     smoothPot L β (fun i => x i + signVal b * signVal (s i)) - smoothPot L β x ≤
       (totalWeight L : ℝ) * β *
-        Real.log (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β)) := by
+        Real.log (Real.cosh (1 / β) + (signVal b * δ /
+            (totalWeight L : ℝ)) * Real.sinh (1 / β)) := by
   set σ := descPerm x
   set xSort := sortedDesc x
   set s := peelingSign L hm β x
@@ -1131,7 +1140,8 @@ theorem smoothPot_step_exact {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : ℝ} (
       infConvObj L β (fun j => xSort j + signVal b * signVal (sSort j)) yStar -
         infConvObj L β xSort yStar =
       (totalWeight L : ℝ) * β *
-        Real.log (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β)) := by
+        Real.log (Real.cosh (1 / β) + (signVal b * δ /
+            (totalWeight L : ℝ)) * Real.sinh (1 / β)) := by
     unfold infConvObj lseSmooth
     dsimp only
     have hexp0 : ∀ j : Fin m, Real.exp ((xSort j - yStar j) / β) = pSort j := by
@@ -1169,14 +1179,16 @@ theorem smoothPot_step_exact {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : ℝ} (
       rw [hδ_term]
       field_simp [hWpos.ne']
     rw [hsum0, hsum1]
-    have hcosh_pos : 0 < Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β) := by
+    have hcosh_pos : 0 < Real.cosh (1 / β) + (signVal b * δ /
+        (totalWeight L : ℝ)) * Real.sinh (1 / β) := by
       have hδ_le : |signVal b * δ / (totalWeight L : ℝ)| ≤ 1 := by
         rw [abs_div, abs_mul, abs_signVal, one_mul, abs_of_pos hWpos, div_le_one hWpos]
         have h1 : |δ| ≤ 1 := abs_peelingDelta_le_one L hm hβ x
         have hW1 : (1 : ℝ) ≤ (totalWeight L : ℝ) := by exact_mod_cast totalWeight_pos L
         linarith
       have hsinh_nn : 0 ≤ Real.sinh (1 / β) := sinh_nonneg_of_nonneg (by positivity)
-      have hneg : -Real.sinh (1 / β) ≤ (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β) := by
+      have hneg : -Real.sinh (1 / β) ≤ (signVal b * δ /
+          (totalWeight L : ℝ)) * Real.sinh (1 / β) := by
         have := (abs_le.1 hδ_le).1
         nlinarith
       have hexp_pos : 0 < Real.exp (-(1 / β)) := Real.exp_pos _
@@ -1185,19 +1197,24 @@ theorem smoothPot_step_exact {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) {β : ℝ} (
       linarith
     have hlog_eq :
         Real.log ((totalWeight L : ℝ) *
-          (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β)) / (m : ℝ)) -
+          (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) *
+              Real.sinh (1 / β)) / (m : ℝ)) -
         Real.log ((totalWeight L : ℝ) / (m : ℝ)) =
-        Real.log (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β)) := by
+        Real.log (Real.cosh (1 / β) + (signVal b * δ /
+            (totalWeight L : ℝ)) * Real.sinh (1 / β)) := by
       rw [← Real.log_div (by positivity) (by positivity)]
       congr 1; field_simp [hm_pos.ne', hWpos.ne']
     have hcancel :
         dyadicOrderPot L yStar + (totalWeight L : ℝ) * β *
           Real.log ((totalWeight L : ℝ) *
-            (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β)) / (m : ℝ)) -
-        (dyadicOrderPot L yStar + (totalWeight L : ℝ) * β * Real.log ((totalWeight L : ℝ) / (m : ℝ))) =
+            (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) *
+                Real.sinh (1 / β)) / (m : ℝ)) -
+        (dyadicOrderPot L yStar + (totalWeight L : ℝ) * β *
+            Real.log ((totalWeight L : ℝ) / (m : ℝ))) =
         (totalWeight L : ℝ) * β *
           (Real.log ((totalWeight L : ℝ) *
-            (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) * Real.sinh (1 / β)) / (m : ℝ)) -
+            (Real.cosh (1 / β) + (signVal b * δ / (totalWeight L : ℝ)) *
+                Real.sinh (1 / β)) / (m : ℝ)) -
            Real.log ((totalWeight L : ℝ) / (m : ℝ))) := by ring
     rw [hcancel, hlog_eq]
   linarith
@@ -1223,7 +1240,8 @@ lemma log_cosh_add_mul_sinh_le {α u : ℝ} (hα : 0 ≤ α) (hu : |u| ≤ 1) :
       have h2 : 0 ≤ (1 - u) * Real.exp (-t) := mul_nonneg hu2 hexp2.le
       linarith
   let g : ℝ → ℝ := fun t => u * t + t ^ 2 / 2 - Real.log (Real.cosh t + u * Real.sinh t)
-  let g' : ℝ → ℝ := fun t => u + t - (Real.sinh t + u * Real.cosh t) / (Real.cosh t + u * Real.sinh t)
+  let g' : ℝ → ℝ :=
+      fun t => u + t - (Real.sinh t + u * Real.cosh t) / (Real.cosh t + u * Real.sinh t)
   have hdg : ∀ t : ℝ, HasDerivAt g (g' t) t := by
     intro t
     have h1 : HasDerivAt (fun t => u * t + t ^ 2 / 2) (u + t) t := by
@@ -1260,7 +1278,8 @@ lemma log_cosh_add_mul_sinh_le {α u : ℝ} (hα : 0 ≤ α) (hu : |u| ≤ 1) :
         (Real.sinh t + u * Real.cosh t) * (Real.sinh t + u * Real.cosh t) = 1 - u ^ 2 := by
       have hcs : Real.cosh t ^ 2 - Real.sinh t ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq t
       nlinarith
-    have hq' : HasDerivAt (fun t => (Real.sinh t + u * Real.cosh t) / (Real.cosh t + u * Real.sinh t))
+    have hq' : HasDerivAt (fun t => (Real.sinh t + u * Real.cosh t) /
+        (Real.cosh t + u * Real.sinh t))
         ((1 - u ^ 2) / (Real.cosh t + u * Real.sinh t) ^ 2) t := by
       convert hq using 1
       rw [hnum_eq]

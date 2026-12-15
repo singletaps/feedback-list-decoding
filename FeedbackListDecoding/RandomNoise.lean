@@ -1,5 +1,7 @@
-import FeedbackListDecoding.Converse
-import FeedbackListDecoding.Achievability
+module
+
+public import FeedbackListDecoding.Converse
+public import FeedbackListDecoding.Achievability
 
 /-!
 # Exact Zero-Rate `BSC(p)` List-Decoding Error Exponent (All `L ≥ 1`)
@@ -14,7 +16,7 @@ For `L = 1` (`ρ₁ = 1/3`), this recovers the classical Berlekamp (1964) /
 Zigangirov (1976) zero-rate feedback reliability function
 `-log (p^(1/3) (1-p)^(2/3) + p^(2/3) (1-p)^(1/3))`.
 
-Both sides are formalized without `sorry`:
+The two finite bounds below yield `exact_zero_rate_list_exponent` in `ZeroRate`.
 1. `bsc_list_decoding_achievability`: a **universal** (`p`-independent)
    deterministic peeling-greedy strategy achieving the exact exponent with
    finite-blocklength prefactor `exp (θ * √(2 * N * log m))`.
@@ -23,6 +25,8 @@ Both sides are formalized without `sorry`:
    virtual worst-case adversary of `Converse.lean`, an exact finite-space
    martingale variance bound, and Gibbs' variational inequality.
 -/
+
+@[expose] public section
 
 namespace FeedbackListDecoding
 
@@ -169,7 +173,8 @@ lemma bscTranscriptProb_eq_exp_centered {m N : ℕ} (strat : FeedbackStrategy m)
     rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
     congr 1; ring
   have h2 : Real.exp (Real.log ((1 - p) / p) / 2 * (N : ℝ)) = (Real.sqrt ((1 - p) / p)) ^ N := by
-    have hmul : Real.log ((1 - p) / p) / 2 * (N : ℝ) = (N : ℝ) * (Real.log ((1 - p) / p) / 2) := by ring
+    have hmul : Real.log ((1 - p) / p) / 2 * (N : ℝ) = (N : ℝ) * (Real.log ((1 - p) / p) / 2) := by
+      ring
     rw [hmul, Real.exp_nat_mul]
     congr 1
     rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos (div_pos hq0 hp0)]
@@ -363,7 +368,7 @@ noncomputable def universalBscStrategy {m : ℕ} (L : ℕ) (hm : L + 1 ≤ m) (N
 
 /-- **Theorem (Universal `BSC(p)` List-Decoding Achievability for all `L ≥ 1`).**
 The `p`-independent deterministic strategy `universalBscStrategy L hm N` together
-with `minMismatchListDecoder` achieves the exact error exponent
+with `minMismatchListDecoder` gives the exponential base
 `p^ρ_L (1-p)^(1-ρ_L) + p^(1-ρ_L) (1-p)^ρ_L` simultaneously for every true message
 `i : Fin m` and every `p ∈ (0, 1/2)`. -/
 theorem bsc_list_decoding_achievability {L m N : ℕ} (hL : 1 ≤ L) (hm : L + 1 ≤ m)
@@ -384,11 +389,13 @@ theorem bsc_list_decoding_achievability {L m N : ℕ} (hL : 1 ≤ L) (hm : L + 1
   have hβ : 0 < β := Real.sqrt_pos.2 (div_pos hNpos (by positivity))
   set strat := universalBscStrategy L hm N
   set dec := minMismatchListDecoder strat L
-  -- Step 1: On any transcript `y` where `i ∉ dec (List.ofFn y)`, we have `x_i ≤ sortedDesc x ⟨L, _⟩`.
+  -- Step 1: On any transcript `y` where `i ∉ dec (List.ofFn y)`, we have `x_i ≤ sortedDesc x ⟨L,
+  -- _⟩`.
   have hmiss_le : ∀ y : Fin N → Bool,
       (if i ∉ dec (List.ofFn y) then bscTranscriptProb strat p i y else 0) ≤
         (p * (1 - p)) ^ ((N : ℝ) / 2) *
-          Real.exp (bscTheta p * (fixedBetaMartSumRev L hm β (List.ofFn y).reverse / (totalWeight L : ℝ) +
+          Real.exp (bscTheta p * (fixedBetaMartSumRev L hm β (List.ofFn y).reverse /
+              (totalWeight L : ℝ) +
             Real.sqrt (2 * (N : ℝ) * Real.log (m : ℝ)))) := by
     intro y
     by_cases hnot : i ∉ dec (List.ofFn y)
@@ -490,7 +497,8 @@ theorem bsc_list_decoding_achievability {L m N : ℕ} (hL : 1 ≤ L) (hm : L + 1
             (fixedBetaMartSumRev L hm β (List.ofFn y).reverse / (totalWeight L : ℝ) +
               Real.sqrt (2 * (N : ℝ) * Real.log (m : ℝ))) =
             bscTheta p * Real.sqrt (2 * (N : ℝ) * Real.log (m : ℝ)) +
-            (bscTheta p / (totalWeight L : ℝ)) * fixedBetaMartSumRev L hm β (List.ofFn y).reverse := by
+            (bscTheta p / (totalWeight L : ℝ)) *
+                fixedBetaMartSumRev L hm β (List.ofFn y).reverse := by
           ring
         rw [harg, Real.exp_add]; ring
     _ ≤ Real.exp (bscTheta p * Real.sqrt (2 * (N : ℝ) * Real.log (m : ℝ))) *
@@ -616,7 +624,8 @@ lemma neg_sum_noiseProb_log {z : ℝ} (hz0 : 0 < z) (hz1 : z < 1) :
     rw [sum_fin_succ_bool]
     have h1z : 0 < 1 - z := by linarith
     have hstep : ∀ ξ₀ : Fin k → Bool,
-        noiseProb z (k + 1) (Fin.snoc ξ₀ false) * Real.log (noiseProb z (k + 1) (Fin.snoc ξ₀ false)) +
+        noiseProb z (k + 1) (Fin.snoc ξ₀ false) * Real.log (noiseProb z (k +
+            1) (Fin.snoc ξ₀ false)) +
         noiseProb z (k + 1) (Fin.snoc ξ₀ true) * Real.log (noiseProb z (k + 1) (Fin.snoc ξ₀ true)) =
         noiseProb z k ξ₀ * Real.log (noiseProb z k ξ₀) +
         noiseProb z k ξ₀ * (z * Real.log z + (1 - z) * Real.log (1 - z)) := by
@@ -818,7 +827,8 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
     have hsingle :
         (if i₀ ∉ dec (List.ofFn y) then bscTranscriptProb strat p i₀ y else 0) ≤
           ∑ i ∈ S0, (if i ∉ dec (List.ofFn y) then bscTranscriptProb strat p i y else 0) :=
-      Finset.single_le_sum (f := fun i => if i ∉ dec (List.ofFn y) then bscTranscriptProb strat p i y else 0)
+      Finset.single_le_sum (f :=
+          fun i => if i ∉ dec (List.ofFn y) then bscTranscriptProb strat p i y else 0)
         (fun i _ => by
           by_cases hmem : i ∉ dec (List.ofFn y)
           · simp only [hmem]
@@ -867,7 +877,8 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
     dsimp only
     rw [← hmapY_ofFn ξ₁, ← hmapY_ofFn ξ₂, h]
   have hsum_inj :
-      ∑ ξ : Fin N → Bool, Real.exp (-2 * bscTheta p * (f (runNoisyVirtualAdv strat theta N initSt N ξ).1 : ℝ)) ≤
+      ∑ ξ : Fin N → Bool, Real.exp (-2 * bscTheta p *
+          (f (runNoisyVirtualAdv strat theta N initSt N ξ).1 : ℝ)) ≤
         ∑ y : Fin N → Bool, Real.exp (-2 * bscTheta p * (f (List.ofFn y) : ℝ)) := by
     calc
       ∑ ξ : Fin N → Bool,
@@ -940,8 +951,10 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
     have htheta_le : (theta : ℝ) ≤ optRadius L * (N : ℝ) + 1 := by
       exact le_of_lt (Int.ceil_lt_add_one _)
     have hsub :
-        (S0.filter fun i => ((runNoisyVirtualAdv strat theta N initSt N ξ).2.counts i : ℤ) ≤ theta) ⊆
-        (S0.filter fun i => (mismatchCount strat (runNoisyVirtualAdv strat theta N initSt N ξ).1 i : ℝ) ≤
+        (S0.filter fun i => ((runNoisyVirtualAdv strat theta N initSt N ξ).2.counts i : ℤ) ≤
+            theta) ⊆
+        (S0.filter fun i => (mismatchCount strat
+            (runNoisyVirtualAdv strat theta N initSt N ξ).1 i : ℝ) ≤
           z * (N : ℝ) + (1 - 2 * z) * (optRadius L * (N : ℝ) + 1) + maxErr ξ) := by
       intro i hi
       rw [Finset.mem_filter] at hi ⊢
@@ -954,14 +967,16 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
       unfold martDiff at hm_le
       have h12z : 0 ≤ 1 - 2 * z := by linarith
       nlinarith
-    exact kthMismatchIn_le_of_card_ge strat S0 L hL_lt_S0 _ (le_trans hfin (Finset.card_le_card hsub))
+    exact kthMismatchIn_le_of_card_ge strat S0 L hL_lt_S0 _ (le_trans hfin
+        (Finset.card_le_card hsub))
   have hmaxErr_exp :
       ∑ ξ : Fin N → Bool, noiseProb z N ξ * maxErr ξ ≤
         Real.sqrt ((totalWeight L : ℝ) * (N : ℝ)) := by
     have hmax_nn : ∀ ξ, 0 ≤ maxErr ξ := by
       intro ξ
       rcases hS0_ne with ⟨i₀, hi₀⟩
-      exact le_trans (abs_nonneg _) (Finset.le_sup' (fun j => |martDiff strat theta N initSt z j N ξ|) hi₀)
+      exact le_trans (abs_nonneg _) (Finset.le_sup'
+          (fun j => |martDiff strat theta N initSt z j N ξ|) hi₀)
     have hsum_nn : 0 ≤ ∑ ξ : Fin N → Bool, noiseProb z N ξ * maxErr ξ :=
       Finset.sum_nonneg fun ξ _ => mul_nonneg (noiseProb_pos hz0 hz1 N ξ).le (hmax_nn ξ)
     -- Apply Jensen to `t ↦ t^2` via `convexOn_rpow` (`1 ≤ 2`)
@@ -1016,7 +1031,8 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
     have := Real.sqrt_le_sqrt hsq_final
     rwa [Real.sqrt_sq hsum_nn] at this
   have hEf_le :
-      ∑ ξ : Fin N → Bool, noiseProb z N ξ * (f (runNoisyVirtualAdv strat theta N initSt N ξ).1 : ℝ) ≤
+      ∑ ξ : Fin N → Bool, noiseProb z N ξ *
+          (f (runNoisyVirtualAdv strat theta N initSt N ξ).1 : ℝ) ≤
         z * (N : ℝ) + (1 - 2 * z) * optRadius L * (N : ℝ) +
           (Real.sqrt ((totalWeight L : ℝ) * (N : ℝ)) + 1) := by
     calc
@@ -1032,7 +1048,7 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
             Real.sqrt ((totalWeight L : ℝ) * (N : ℝ)) := by linarith
       _ ≤ z * (N : ℝ) + (1 - 2 * z) * optRadius L * (N : ℝ) +
             (Real.sqrt ((totalWeight L : ℝ) * (N : ℝ)) + 1) := by nlinarith
-  -- Step 6: Evaluate the optimal `z*` exponent cleanly!
+  -- Step 6: Evaluate the optimal `z*` exponent cleanly.
   have hexp_eval :
       (1 - p) ^ N *
         Real.exp ((N : ℝ) * (-z * Real.log z - (1 - z) * Real.log (1 - z) -
@@ -1044,7 +1060,8 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
           2 * bscTheta p * (z + (1 - 2 * z) * optRadius L)) =
         p ^ optRadius L * (1 - p) ^ (1 - optRadius L) +
         p ^ (1 - optRadius L) * (1 - p) ^ optRadius L := by
-      -- For `z = e^(-lam) / (1 + e^(-lam))`: `-z log z - (1-z) log(1-z) - lam * z = log(1 + e^(-lam))`!
+      -- For `z = e^(-lam) / (1 + e^(-lam))`: `-z log z - (1-z) log(1-z) - lam * z = log(1 +
+      -- e^(-lam))`.
       have h1z_eq : 1 - z = 1 / (1 + Real.exp (-lam)) := by
         simp only [z]; field_simp [(by positivity : (1 + Real.exp (-lam)) ≠ 0)]; ring
       have hlogz : Real.log z = -lam - Real.log (1 + Real.exp (-lam)) := by
@@ -1087,7 +1104,8 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
           (1 - p) * (p ^ optRadius L / (1 - p) ^ optRadius L)
             = p ^ optRadius L * ((1 - p) / (1 - p) ^ optRadius L) := by ring
           _ = p ^ optRadius L * (1 - p) ^ (1 - optRadius L) := by rw [h1]
-      have hterm2 : (1 - p) * ((p / (1 - p)) ^ (1 - 2 * optRadius L) * (p / (1 - p)) ^ optRadius L) =
+      have hterm2 : (1 - p) * ((p / (1 - p)) ^ (1 - 2 * optRadius L) *
+          (p / (1 - p)) ^ optRadius L) =
           p ^ (1 - optRadius L) * (1 - p) ^ optRadius L := by
         rw [← Real.rpow_add (div_pos hp0 hq0)]
         have hexp_eq : 1 - 2 * optRadius L + optRadius L = 1 - optRadius L := by ring
@@ -1102,7 +1120,8 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
       calc
         (1 - p) * ((1 + (p / (1 - p)) ^ (1 - 2 * optRadius L)) * (p / (1 - p)) ^ optRadius L)
           = (1 - p) * (p / (1 - p)) ^ optRadius L +
-            (1 - p) * ((p / (1 - p)) ^ (1 - 2 * optRadius L) * (p / (1 - p)) ^ optRadius L) := by ring
+            (1 - p) * ((p / (1 - p)) ^ (1 - 2 * optRadius L) * (p / (1 -
+                p)) ^ optRadius L) := by ring
         _ = p ^ optRadius L * (1 - p) ^ (1 - optRadius L) +
             p ^ (1 - optRadius L) * (1 - p) ^ optRadius L := by rw [hterm1, hterm2]
     rw [← hsingle, mul_pow, ← Real.exp_nat_mul]
@@ -1137,7 +1156,7 @@ theorem bsc_list_decoding_converse {L m N : ℕ} (hm : totalWeight L ≤ m)
               2 * bscTheta p * (z + (1 - 2 * z) * optRadius L)))) := by
       ring
     exact le_of_eq heq
-  -- By averaging over `S0`, some `i ∈ S0` attains at least the average!
+  -- By averaging over `S0`, some `i ∈ S0` attains at least the average.
   by_contra hlt
   push Not at hlt
   have hsum_lt :

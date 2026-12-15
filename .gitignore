@@ -1,12 +1,5 @@
-.lake/
+/.lake/
 *.olean
 *.ilean
-*.trace
-__pycache__/
-*.pyc
-paper/*.aux
-paper/*.log
-paper/*.out
-paper/*.fls
-paper/*.fdb_latexmk
-paper/*.synctex.gz
+*.olean.private
+*.olean.server

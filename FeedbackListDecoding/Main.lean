@@ -1,110 +1,80 @@
-import FeedbackListDecoding.Defs
-import FeedbackListDecoding.Converse
-import FeedbackListDecoding.GreedyBalance
-import FeedbackListDecoding.Potential
-import FeedbackListDecoding.Achievability
-import FeedbackListDecoding.RandomNoise
+module
+
+public import FeedbackListDecoding.CapacityAchievability
+public import FeedbackListDecoding.Radius
+public import FeedbackListDecoding.ZeroRate
 
 /-!
-# Main Theorem Index & Axiom Audit
+# Binary feedback list-decoding capacity
 
-This module re-checks concrete sanity identities (`ρ₁ = 1/3`, `ρ₂ = 3/7`,
-`ρ₃ = 7/15`, strict positivity of the achievable rate `klBern e (optRadius L)`),
-packages the combined exact-radius theorem, and prints the exact axiom
-footprint of every main theorem in `FeedbackListDecoding`.
+For fixed $L\ge 1$ and $0<e<\rho_L$, `G4L-CAPACITY`, equations (1)–(2), gives a
+limit in bits per channel use. The receiver must include every message within the
+integer error budget for the received transcript.
 
-Running `lake env lean FeedbackListDecoding/Main.lean` verifies that every
-result uses zero `sorry` and depends only on Lean's standard axioms
-(`propext`, `Classical.choice`, `Quot.sound`).
+* `exact_list_decoding_capacity` identifies the limit and the dual supremum.
+* `exact_list_decoding_capacity_piecewise` gives both branches.
+* `list_capacity_limsup` gives the original upper-limit formulation.
+* `existsUnique_lamStar` and `list_capacity_transition` verify the junction.
+
+For background on the adversarial radius see
+[Gupta and Zhang](https://doi.org/10.4230/LIPIcs.ITCS.2025.60).
 -/
+
+@[expose] public section
 
 namespace FeedbackListDecoding
 
-/-- Concrete radius values: Berlekamp (`L=1`), Gupta–Zhang (`L=2`), and `L=3, 4`. -/
-lemma optRadius_one : optRadius 1 = 1 / 3 := by unfold optRadius; norm_num
-lemma optRadius_two : optRadius 2 = 3 / 7 := by unfold optRadius; norm_num
-lemma optRadius_three : optRadius 3 = 7 / 15 := by unfold optRadius; norm_num
-lemma optRadius_four : optRadius 4 = 15 / 31 := by unfold optRadius; norm_num
+/-- No zero-cardinality convention for the logarithm is needed in the capacity theorem. -/
+theorem maxListCodeSize_pos {L : ℕ} (hL : 1 ≤ L) (n : ℕ) {e : ℝ} (he : 0 ≤ e) :
+    0 < maxListCodeSize L n e :=
+  le_trans hL (le_maxListCodeSize he (admissibleListCode_of_le L n e le_rfl))
 
-/-- Non-vacuity of the positive-rate theorem: `0 < D_KL(Bern(e) ‖ Bern(ρ))`
-whenever `0 ≤ e < ρ < 1`. -/
-lemma klBern_pos {e ρ : ℝ} (he0 : 0 ≤ e) (heρ : e < ρ) (hρ1 : ρ < 1) :
-    0 < klBern e ρ := by
-  have hρ0 : 0 < ρ := lt_of_le_of_lt he0 heρ
-  have h1ρ : 0 < 1 - ρ := by linarith
-  by_cases he : e = 0
-  · subst he
-    unfold klBern
-    simp only [zero_div, Real.log_zero, mul_zero, sub_zero, zero_add, one_mul, one_div,
-      Real.log_inv, neg_pos]
-    exact Real.log_neg h1ρ (by linarith)
-  · have he_pos : 0 < e := lt_of_le_of_ne he0 (Ne.symm he)
-    have h1e : 0 < 1 - e := by linarith
-    unfold klBern
-    have h1 : Real.log (ρ / e) < ρ / e - 1 := by
-      have hne : ρ / e ≠ 1 := by
-        intro h
-        have := (div_eq_one_iff_eq he_pos.ne').1 h
-        linarith
-      exact Real.log_lt_sub_one_of_pos (div_pos hρ0 he_pos) hne
-    have h2 : Real.log ((1 - ρ) / (1 - e)) < (1 - ρ) / (1 - e) - 1 := by
-      have hne : (1 - ρ) / (1 - e) ≠ 1 := by
-        intro h
-        have := (div_eq_one_iff_eq h1e.ne').1 h
-        linarith
-      exact Real.log_lt_sub_one_of_pos (div_pos h1ρ h1e) hne
-    have hinv1 : Real.log (e / ρ) = -Real.log (ρ / e) := by
-      rw [← Real.log_inv, inv_div]
-    have hinv2 : Real.log ((1 - e) / (1 - ρ)) = -Real.log ((1 - ρ) / (1 - e)) := by
-      rw [← Real.log_inv, inv_div]
-    rw [hinv1, hinv2]
-    have hm1 : e * Real.log (ρ / e) < ρ - e := by
-      have := mul_lt_mul_of_pos_left h1 he_pos
-      have hr : e * (ρ / e - 1) = ρ - e := by field_simp [he_pos.ne']
-      linarith
-    have hm2 : (1 - e) * Real.log ((1 - ρ) / (1 - e)) < (1 - ρ) - (1 - e) := by
-      have := mul_lt_mul_of_pos_left h2 h1e
-      have hr : (1 - e) * ((1 - ρ) / (1 - e) - 1) = (1 - ρ) - (1 - e) := by
-        field_simp [h1e.ne']
-      linarith
+/-- The zero root is excluded. There is exactly one positive solution. -/
+theorem existsUnique_lamStar {L : ℕ} (hL : 1 ≤ L) :
+    ∃! u : ℝ, 0 < u ∧ Real.log (Real.cosh u) = u / (totalWeight L : ℝ) := by
+  obtain ⟨a, ha, he, _, _⟩ := exists_unique_lamStar hL
+  refine ⟨a, ⟨ha, he⟩, ?_⟩
+  rintro b ⟨hb, hbe⟩
+  apply strictMonoOn_logCosh_div.injOn (Set.mem_Ioi.mpr hb) (Set.mem_Ioi.mpr ha)
+  dsimp only
+  rw [hbe, he, div_right_comm b, div_self hb.ne', div_right_comm a, div_self ha.ne']
+
+/-- The entropy and linear formulas agree at the shared endpoint in equation (2). -/
+theorem list_capacity_transition {L : ℕ} {u : ℝ} (hu : 0 < u)
+    (he : Real.log (Real.cosh u) = u / (totalWeight L : ℝ)) :
+    let t := (1 + Real.exp (2 * u))⁻¹
+    1 - binEntropy t = (2 * u / Real.log 2) * (optRadius L - t) := by
+  intro t
+  have ht : 0 < t := by unfold t; positivity
+  have ht' : t < 1 / 2 := by
+    have h : 1 < Real.exp (2 * u) := Real.one_lt_exp_iff.2 (by positivity)
+    unfold t
+    rw [inv_lt_comm₀ (by linarith) (by norm_num)]
     linarith
+  obtain ⟨_, hfen⟩ := fenchel_binEntropy_eq ht ht'
+  have hu' : (1 / 2) * Real.log ((1 - t) / t) = u := by
+    have hr : (1 - t) / t = Real.exp (2 * u) := by
+      unfold t
+      have hd : 0 < 1 + Real.exp (2 * u) := by positivity
+      field_simp [hd.ne']
+      ring
+    rw [hr, Real.log_exp]
+    ring
+  rw [hu', he] at hfen
+  have hW : 0 < (totalWeight L : ℝ) := Nat.cast_pos.2 (totalWeight_pos L)
+  rw [optRadius_eq_half_sub]
+  apply mul_right_cancel₀ log2_pos_denom.ne'
+  rw [← hfen]
+  field_simp [hW.ne', log2_pos_denom.ne']
+  ring
 
-/-- **Combined Exact Radius Theorem (all `L ≥ 1`).**
-Packages both the matching adversarial converse (`m ≥ 2^(L+1) - 1`) and
-positive-rate achievability for every error fraction `0 ≤ e < ρ_L` and every
-rate `R < D_KL(Bern(e) ‖ Bern(ρ_L))` (strictly positive by `klBern_pos`). -/
-theorem exact_list_decoding_radius {L : ℕ} (hL : 1 ≤ L) :
-    (∀ {m N : ℕ}, totalWeight L ≤ m →
-      ∀ (strat : FeedbackStrategy m) (dec : ListDecoder m),
-        (∀ ys, ys.length = N → (dec ys).card ≤ L) →
-        ∃ (ys : List Bool) (i : Fin m),
-          ys.length = N ∧
-          (mismatchCount strat ys i : ℤ) ≤ ⌈optRadius L * (N : ℝ)⌉ ∧
-          i ∉ dec ys) ∧
-    (∀ {e R : ℝ}, 0 ≤ e → e < optRadius L → R < klBern e (optRadius L) →
-      ∃ α : ℝ, 0 < α ∧
-        ∀ (m N : ℕ) (hm : L + 1 ≤ m), 1 ≤ N → Real.log (m : ℝ) ≤ R * (N : ℝ) →
-          let strat := fixedAlphaStrategy L hm α
-          let dec := minMismatchListDecoder strat L
-          (∀ ys, (dec ys).card ≤ L) ∧
-          (∀ (ys : List Bool) (i : Fin m), ys.length = N →
-            (mismatchCount strat ys i : ℝ) ≤ e * (N : ℝ) →
-            i ∈ dec ys)) :=
-  ⟨fun hm strat dec hdec => list_decoder_converse hm strat dec hdec,
-   fun he0 he hR => positive_rate_list_decoding hL he0 he hR⟩
-
-#print axioms optRadius_one
-#print axioms optRadius_two
-#print axioms optRadius_three
-#print axioms optRadius_four
-#print axioms klBern_pos
-#print axioms exact_list_decoding_radius
-#print axioms adversarial_converse
-#print axioms list_decoder_converse
-#print axioms fixedAlpha_mismatch_lower_bound
-#print axioms positive_rate_list_decoding
-#print axioms anytime_prefix_bound
-#print axioms bsc_list_decoding_achievability
-#print axioms bsc_list_decoding_converse
+/-- Capacity in the original question. The limit theorem covers $L=1$ as well. -/
+theorem list_capacity_limsup {L : ℕ} (hL : 1 ≤ L) {e : ℝ}
+    (he0 : 0 < e) (heρ : e < optRadius L) :
+    Filter.limsup
+      (fun n : ℕ => log2 (maxListCodeSize L n e : ℝ) / (n : ℝ)) Filter.atTop =
+    sInf {v : ℝ | ∃ t ∈ Set.Icc (0 : ℝ) e,
+      v = ((optRadius L - e) / (optRadius L - t)) * (1 - binEntropy t)} :=
+  (exact_list_decoding_capacity hL he0 heρ).1.limsup_eq
 
 end FeedbackListDecoding

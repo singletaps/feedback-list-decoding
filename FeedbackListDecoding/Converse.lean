@@ -1,4 +1,6 @@
-import FeedbackListDecoding.Defs
+module
+
+public import FeedbackListDecoding.Defs
 
 /-!
 # Matching Converse (Upper Bound) via an Explicit Virtual Adversary
@@ -16,6 +18,8 @@ a virtual answer `b' : Bool`. This serves two purposes:
    converse for the `BSC(p)` zero-rate list-decoding error exponent in
    `RandomNoise.lean`.
 -/
+
+@[expose] public section
 
 namespace FeedbackListDecoding
 
@@ -217,7 +221,8 @@ lemma reduceOnce_inv {m : ℕ} {S0 : Finset (Fin m)} {L : ℕ} {theta : ℤ} {h 
         omega
       set T := smallestSubset st.counts rest r
       have hTsub_rest : T ⊆ rest := smallestSubset_subset st.counts rest r
-      have hTsub_act : T ⊆ st.active := Finset.Subset.trans hTsub_rest (Finset.erase_subset i₀ st.active)
+      have hTsub_act : T ⊆ st.active :=
+          Finset.Subset.trans hTsub_rest (Finset.erase_subset i₀ st.active)
       have hi₀_not_T : i₀ ∉ T := fun hmem => (Finset.notMem_erase i₀ st.active) (hTsub_rest hmem)
       have hi₀_not_saved : i₀ ∉ st.saved :=
         Finset.disjoint_left.1 hinv.disj hi₀_act

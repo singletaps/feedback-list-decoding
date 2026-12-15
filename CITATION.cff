@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use or reference this Lean 4 formalization, please cite it as below."
+type: software
+title: "Exact Adversarial List-Decoding Capacity, Radius, and Zero-Rate Error Exponent for Binary Codes with Noiseless Feedback (Lean 4 Formalization)"
+version: "2.0.0"
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/singletaps/feedback-list-decoding"
+authors:
+  - name: "singletaps"
+keywords:
+  - "Lean 4"
+  - "formal verification"
+  - "coding theory"
+  - "list decoding"
+  - "noiseless feedback"
+  - "adversarial channel capacity"
+  - "error exponent"
+abstract: >-
+  Machine-checked Lean 4 formalization determining, for every fixed list size L >= 1:
+  (1) the exact positive-rate adversarial binary L-list-decoding capacity curve C_L(e)
+  for all 0 < e < rho_L = (2^L - 1)/(2^(L+1) - 1), matching the conjectured straight-line
+  / Hamming lower envelope and its dual hyperbolic formulation; (2) the exact asymptotic
+  list-decoding radius rho_L resolving the Gupta-Zhang (ITCS 2025) open problem; and
+  (3) the exact zero-rate BSC(p) L-list-decoding error exponent. Verified with zero sorry,
+  zero warnings, standard axioms only, and full Lean kernel declaration replay.

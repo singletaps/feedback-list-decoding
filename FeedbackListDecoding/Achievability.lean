@@ -1,4 +1,6 @@
-import FeedbackListDecoding.Potential
+module
+
+public import FeedbackListDecoding.Potential
 
 /-!
 # Achievability Theorems for Binary Feedback List Decoding (All `L ≥ 1`)
@@ -14,6 +16,8 @@ This file proves:
    achieving `c_(L+1)(t) ≥ ρ_L * t - √(t * log m)` simultaneously for all
    prefixes `t ≥ 1`.
 -/
+
+@[expose] public section
 
 namespace FeedbackListDecoding
 
@@ -85,7 +89,8 @@ lemma cosh_add_inv_W_sinh_eq (L : ℕ) (α : ℝ) :
         ((totalWeight L : ℝ) - 1) / (2 * (totalWeight L : ℝ)) * Real.exp (-α) := by
         field_simp [hW]; ring
     _ = ((totalWeight L : ℝ) + 1) / (2 * (totalWeight L : ℝ)) * Real.exp α +
-        ((totalWeight L : ℝ) - 1) / (2 * (totalWeight L : ℝ)) * (Real.exp α * Real.exp (-2 * α)) := by
+        ((totalWeight L : ℝ) - 1) / (2 * (totalWeight L :
+            ℝ)) * (Real.exp α * Real.exp (-2 * α)) := by
         rw [hexp]
     _ = Real.exp α * (((totalWeight L : ℝ) + 1) / (2 * (totalWeight L : ℝ)) +
         ((totalWeight L : ℝ) - 1) / (2 * (totalWeight L : ℝ)) * Real.exp (-2 * α)) := by
@@ -383,7 +388,8 @@ lemma sum_inv_sqrt_le (t : ℕ) :
       have hsq1 : Real.sqrt ((k + 1 : ℕ) : ℝ) * Real.sqrt ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by
         rw [Real.mul_self_sqrt (by positivity)]; push_cast; rfl
       have hsq2 : (Real.sqrt (k : ℝ) * Real.sqrt ((k + 1 : ℕ) : ℝ)) ≤ (k : ℝ) + 1 / 2 := by
-        have hmul : (Real.sqrt (k : ℝ) * Real.sqrt ((k + 1 : ℕ) : ℝ)) ^ 2 ≤ ((k : ℝ) + 1 / 2) ^ 2 := by
+        have hmul : (Real.sqrt (k : ℝ) * Real.sqrt ((k +
+            1 : ℕ) : ℝ)) ^ 2 ≤ ((k : ℝ) + 1 / 2) ^ 2 := by
           rw [mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
           push_cast; nlinarith
         have hnn : 0 ≤ (k : ℝ) + 1 / 2 := by positivity
@@ -400,7 +406,8 @@ theorem anytime_prefix_bound {m : ℕ} (L : ℕ) (hL : 1 ≤ L) (hm : L + 1 ≤ 
     (ys : List Bool) (ht : 1 ≤ ys.length) :
     (Finset.univ.filter fun i : Fin m =>
       (mismatchCount (anytimeStrategy L hm) ys i : ℝ) <
-        optRadius L * (ys.length : ℝ) - Real.sqrt ((ys.length : ℝ) * Real.log (m : ℝ))).card ≤ L := by
+        optRadius L * (ys.length : ℝ) - Real.sqrt ((ys.length :
+            ℝ) * Real.log (m : ℝ))).card ≤ L := by
   have hm2 : 2 ≤ m := by omega
   have hlogm : 0 < Real.log (m : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < m by omega))
   have hWpos : (0 : ℝ) < (totalWeight L : ℝ) := by exact_mod_cast totalWeight_pos L
@@ -434,7 +441,8 @@ theorem anytime_prefix_bound {m : ℕ} (L : ℕ) (hL : 1 ≤ L) (hm : L + 1 ≤ 
       set s := peelingSign L hm β x
       set δ := peelingDelta L hm β x
       have hanti :
-          smoothPot L (anytimeBeta m (zs ++ [b]).length) (fun i => x i + signVal b * signVal (s i)) ≤
+          smoothPot L (anytimeBeta m (zs ++ [b]).length) (fun i => x i +
+              signVal b * signVal (s i)) ≤
             smoothPot L β (fun i => x i + signVal b * signVal (s i)) :=
         smoothPot_antitone_beta L hm (hbeta_pos zs.length)
           (hbeta_mono (by simp)) _
@@ -496,10 +504,12 @@ theorem anytime_prefix_bound {m : ℕ} (L : ℕ) (hL : 1 ≤ L) (hm : L + 1 ≤ 
       intro j
       unfold anytimeBeta
       rw [Real.sqrt_div (by positivity)]
-      field_simp [(Real.sqrt_pos.2 hlogm).ne', (Real.sqrt_pos.2 (show (0 : ℝ) < ((j + 1 : ℕ) : ℝ) by positivity)).ne']
+      field_simp [(Real.sqrt_pos.2 hlogm).ne', (Real.sqrt_pos.2 (show (0 : ℝ) <
+          ((j + 1 : ℕ) : ℝ) by positivity)).ne']
     simp_rw [hterm, ← Finset.mul_sum]
     calc
-      Real.sqrt (Real.log (m : ℝ)) * ∑ j ∈ Finset.range ys.length, (1 : ℝ) / Real.sqrt ((j + 1 : ℕ) : ℝ)
+      Real.sqrt (Real.log (m : ℝ)) * ∑ j ∈ Finset.range ys.length, (1 : ℝ) /
+          Real.sqrt ((j + 1 : ℕ) : ℝ)
         ≤ Real.sqrt (Real.log (m : ℝ)) * (2 * Real.sqrt (ys.length : ℝ)) :=
           mul_le_mul_of_nonneg_left (sum_inv_sqrt_le ys.length) (Real.sqrt_nonneg _)
       _ = 2 * Real.sqrt ((ys.length : ℝ) * Real.log (m : ℝ)) := by

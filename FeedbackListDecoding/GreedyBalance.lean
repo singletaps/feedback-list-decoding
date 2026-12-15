@@ -1,4 +1,6 @@
-import FeedbackListDecoding.Defs
+module
+
+public import FeedbackListDecoding.Defs
 
 /-!
 # Two-Stage Dyadic Greedy Sign Balancing
@@ -12,6 +14,8 @@ the two-stage greedy algorithm:
 
 producing signs `s : Fin m → Bool` with `|∑ j, p j * signVal (s j)| ≤ 1`.
 -/
+
+@[expose] public section
 
 namespace FeedbackListDecoding
 

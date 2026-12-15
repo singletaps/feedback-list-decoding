@@ -1,0 +1,62 @@
+FeedbackListDecoding | Lean 4.36.0 | Mathlib v4.36.0
+2026-12-15  WSL Ubuntu
+bash verify.sh
+
+Original handoff checks    20 / 20
+Named checks in this run   32 / 32 (including original checks)
+Original theorem types     226 / 226
+Warnings and errors        0
+Library source             13 files, 8532 lines
+Toolchain and dependencies pinned by lean-toolchain and lake-manifest.json.
+
+Output from Audit.lean and Replay.lean
+--------------------------------------
+'FeedbackListDecoding.optRadius_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.optRadius_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.optRadius_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.optRadius_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.klBern_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.exact_list_decoding_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.adversarial_converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.list_decoder_converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.fixedAlpha_mismatch_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.positive_rate_list_decoding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.anytime_prefix_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.bsc_list_decoding_achievability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.bsc_list_decoding_converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.list_capacity_finite_converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.list_capacity_converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.hybrid_list_finite_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.list_capacity_achievability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.exact_list_decoding_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.exact_list_decoding_capacity_piecewise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.optListCapacity_eq_piecewise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.list_capacity_limsup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.admissibleListCode_iff_exists_decoder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.admissibleListCode_bddAbove' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.maxListCodeSize_admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.maxListCodeSize_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.existsUnique_lamStar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.list_capacity_transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.listHybridPot_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.sum_bscTranscriptProb_eq_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.minimaxListError_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.minimaxListError_log_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FeedbackListDecoding.exact_zero_rate_list_exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS  13 modules, 505 declarations within the allowlist
+FeedbackListDecoding   0 entries
+FeedbackListDecoding.Main   4 entries
+FeedbackListDecoding.CapacityAchievability   36 entries
+FeedbackListDecoding.Radius   14 entries
+FeedbackListDecoding.ZeroRate   13 entries
+FeedbackListDecoding.HybridListPotential   130 entries
+FeedbackListDecoding.Achievability   44 entries
+FeedbackListDecoding.Converse   106 entries
+FeedbackListDecoding.RandomNoise   112 entries
+FeedbackListDecoding.Potential   204 entries
+FeedbackListDecoding.CapacityConverse   171 entries
+FeedbackListDecoding.Defs   63 entries
+FeedbackListDecoding.GreedyBalance   63 entries
+Excluded 5 compiler-generated recursion helpers
+Dependency closure  29809 declarations, axioms [Quot.sound, Classical.choice, propext]
+PASS  13 modules, 955 declarations, 783 theorem entries

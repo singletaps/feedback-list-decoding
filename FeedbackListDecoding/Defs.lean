@@ -1,18 +1,21 @@
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.Finset.Sort
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Binary Codes with Noiseless Feedback: Core Definitions
 
-This file defines the exact binary noiseless-feedback list-decoding model
-matching Gupta & Zhang (ITCS 2025, `arXiv:2410.01951`) and Berlekamp (1964) /
-Zigangirov (1976).
+The encoder reads the received prefix. The decoder returns a set of message labels.
+See [Gupta and Zhang](https://arxiv.org/abs/2410.01951) for the binary feedback model.
 
-All top-level definitions are kept intentionally elementary so that the
-statement fidelity of every main theorem can be audited directly.
+The radius and random-noise bounds of `G3` use nats. The adversarial capacity in
+`G4L-CAPACITY` uses bits, with `log2` defined in `CapacityConverse`.
 -/
+
+@[expose] public section
 
 namespace FeedbackListDecoding
 
@@ -169,7 +172,8 @@ lemma mismatchCount_append_singleton {m : ℕ} (strat : FeedbackStrategy m)
         strat ((ys ++ [b]).take t.val) i ≠ (ys ++ [b])[t.val]'(by omega)).card =
       (Finset.univ.filter fun t : Fin ys.length =>
         strat ((ys ++ [b]).take t.val) i ≠ (ys ++ [b])[t.val]'(by omega)).card +
-      (if strat ((ys ++ [b]).take ys.length) i ≠ (ys ++ [b])[ys.length]'(by omega) then 1 else 0) := by
+      (if strat ((ys ++ [b]).take ys.length) i ≠ (ys ++ [b])[ys.length]'(by omega)
+        then 1 else 0) := by
     have hsum := Fin.sum_univ_castSucc (n := ys.length) (f := fun t : Fin (ys.length + 1) =>
       if strat ((ys ++ [b]).take t.val) i ≠ (ys ++ [b])[t.val]'(by omega) then (1 : ℕ) else 0)
     simp only [Finset.card_filter]

@@ -1,98 +1,74 @@
-# Exact List-Decoding Radius and Zero-Rate Error Exponent for Binary Codes with Noiseless Feedback
+# Binary feedback list decoding
 
-[![Verify Lean 4 Proofs & Python Code](https://github.com/singletaps/feedback-list-decoding/actions/workflows/ci.yml/badge.svg)](https://github.com/singletaps/feedback-list-decoding/actions/workflows/ci.yml)
+This standalone Lean 4 project formalizes the exact positive-rate adversarial list-decoding
+capacity curve for binary codes with noiseless feedback for every fixed list size $L \ge 1$,
+extending the v1 formalization of the exact asymptotic list-decoding radius and zero-rate
+error exponent.
+The transmitter sees the previous binary outputs. For each received block the list must
+contain every label with at most $\lfloor en\rfloor$ mismatches, and its size is at most $L$.
 
-Machine-checked **Lean 4** formalization (zero `sorry`, standard axioms only), concise mathematical paper, and polynomial-time compressed encoder/decoder resolving the open problem of **Gupta and Zhang (ITCS 2025, [`arXiv:2410.01951`](https://arxiv.org/abs/2410.01951))** for all fixed list sizes $L \ge 1$.
+Set $W=2^{L+1}-1$ and $\rho_L=(2^L-1)/W$. For every fixed integer $L\ge1$ and
+$0<e<\rho_L$, the maximum admissible message count satisfies
 
----
+$$
+\lim_{n\to\infty}\frac{\log_2 M_L(n,e)}{n}
+=\inf_{0\le t\le e}\frac{\rho_L-e}{\rho_L-t}(1-h_2(t))
+=\frac1{\ln2}\sup_{\lambda>0}
+\left((1-2e)\lambda-\max\{\lambda/W,\ln\cosh\lambda\}\right).
+$$
 
-## Main Results
+The unique positive solution of $\ln\cosh\lambda_*=\lambda_*/W$ gives the transition
+$t_*=(1+\exp(2\lambda_*))^{-1}$. The capacity equals $1-h_2(e)$ up to $t_*$ and
+$2\lambda_*(\rho_L-e)/\ln2$ thereafter. Its slope in $e$ on the last interval is negative.
 
-Let $L \ge 1$ be any fixed list size, $W_L = 2^{L+1} - 1$, and
-$$\rho_L = \frac{2^L - 1}{2^{L+1} - 1} = \frac{1}{2} - \frac{1}{2^{L+2} - 2}.$$
+## Entry points
 
-| List size $L$ | Optimal asymptotic radius $\rho_L$ | Status prior to this note |
-|---:|---:|---|
-| $1$ | $1/3$ | Berlekamp (1964) |
-| $2$ | $3/7$ | Gupta & Zhang (ITCS 2025) |
-| $3$ | $7/15$ | **Open in ITCS 2025** (Spencer–Winkler barrier $31/67$) |
-| $4$ | $15/31$ | **Open in ITCS 2025** |
-| General $L \ge 1$ | $\dfrac{2^L - 1}{2^{L+1} - 1}$ | **Resolved here for all $L \ge 1$** |
+Import `FeedbackListDecoding` and open the namespace of the same name.
 
-All three main theorems below are formally verified in Lean 4:
-
-1. **Positive-Rate Adversarial $L$-List Decoding (`positive_rate_list_decoding`)**:
-   For every fixed $L \ge 1$, every error fraction $0 \le e < \rho_L$, and every rate
-   $$0 < R < D_{\mathrm{KL}}\!\bigl(\mathrm{Bern}(e)\,\|\,\mathrm{Bern}(\rho_L)\bigr),$$
-   an explicit deterministic peeling-and-greedy feedback protocol with the minimum-mismatch $L$-list decoder recovers every true message suffering at most $eN$ adversarial bit flips for all $N \ge 1$ and $m \ge L+1$ with $\ln m \le RN$.
-   Combined with the matching converse (`adversarial_converse` / `list_decoder_converse`, valid for all $m \ge 2^{L+1}-1$), this determines the exact $L$-list-decoding radius $\rho_L$ for all $L \ge 1$.
-
-2. **Anytime Prefix Guarantee (`anytime_prefix_bound`)**:
-   For every $L \ge 1$ and $m \ge L+1$, a single horizon-independent deterministic strategy guarantees on every received transcript of every length $t \ge 1$ that at most $L$ messages have mismatch count strictly below $\rho_L t - \sqrt{t \ln m}$.
-
-3. **Exact Zero-Rate $\mathrm{BSC}(p)$ List-Decoding Error Exponent (`bsc_list_decoding_achievability` & `bsc_list_decoding_converse`)**:
-   For every fixed $L \ge 1$ and $p \in (0, 1/2)$, the optimal zero-rate $L$-list-decoding error exponent over $\mathrm{BSC}(p)$ with noiseless feedback equals
-   $$E_{f,L}(0, p) = -\ln\!\left(p^{\rho_L}(1-p)^{1-\rho_L} + p^{1-\rho_L}(1-p)^{\rho_L}\right),$$
-   achieved **universally** (without knowing $p$) by the same potential strategy. For $L=1$ ($\rho_1 = 1/3$), this recovers the classical Berlekamp (1964) / Zigangirov (1976) zero-rate feedback reliability function $-\ln(p^{1/3}(1-p)^{2/3} + p^{2/3}(1-p)^{1/3})$.
-
----
-
-## Core Proof Idea (30-Second Summary)
-
-Classical sorted-alternating strategies (Spencer–Winkler) get stuck at $31/67 < 7/15$ when $L=3$. Instead, center the discrepancy state as $x_i(t) = t - 2c_i(t)$ and consider the **non-convex** dyadically weighted order-statistic potential
-$$F(y) = \sum_{j=0}^{L} 2^j y_{[j]}, \qquad G_\beta(x) = \inf_{y \in \mathbb{R}^m}\!\left(F(y) + W_L \beta \ln\!\left(\frac{1}{m}\sum_{i=1}^m e^{(x_i - y_i)/\beta}\right)\right).$$
-Because the weights $1, 2, 4, \dots, 2^L$ strictly *increase* on *decreasing* order statistics, no non-trivial tie block can exist inside the top $L+1$ coordinates at the global minimizer. An explicit peeling procedure constructs weights $p_i > 0$ ($\sum p_i = W_L$) whose head coordinates have exact power-of-two weights $1, 2, \dots, 2^{d-1}$ ($d \le L$) and whose tail coordinates all satisfy $p_i \le 2^d$, together with an algebraic KKT certificate proving global optimality of $y^*_i = x_i - \beta \ln p_i$ (using only rearrangement + Jensen for $\exp$ + summation by parts). Two-stage greedy sign balancing (tail first in $[-2^d, 2^d]$, then reverse dyadic head halving to $[-1, 1]$) guarantees $|\sum_i p_i s_i| \le 1$ at every step, yielding the exact one-step bound
-$$G_\beta(x + b s) - G_\beta(x) \le W_L \beta \ln\!\left(\cosh(1/\beta) + \frac{b\delta}{W_L}\sinh(1/\beta)\right), \qquad |\delta| \le 1.$$
-
----
-
-## Repository Layout
-
-| Path | Description |
+| File | Results |
 |---|---|
-| [`FeedbackListDecoding/Defs.lean`](FeedbackListDecoding/Defs.lean) | Elementary definitions of the binary noiseless-feedback channel, `mismatchCount`, `optRadius`, `klBern`, `bscExponent`, and `minMismatchListDecoder`. **Start here to audit statement fidelity.** |
-| [`FeedbackListDecoding/Converse.lean`](FeedbackListDecoding/Converse.lean) | Explicit stateful virtual worst-case adversary proving `adversarial_converse` and `list_decoder_converse` for all $L \ge 1$ and $m \ge 2^{L+1}-1$. |
-| [`FeedbackListDecoding/GreedyBalance.lean`](FeedbackListDecoding/GreedyBalance.lean) | Constructive two-stage dyadic greedy sign balancing (`abs_sum_greedySignsSorted_le_one`). |
-| [`FeedbackListDecoding/Potential.lean`](FeedbackListDecoding/Potential.lean) | Non-convex order-statistic potential $F$, $\log$-$\sum$-$\exp$ infimal convolution $G_\beta$, explicit peeling algorithm, global minimizer certificate (`peelMinimizerSorted_spec`), and exact/quadratic one-step bounds (`smoothPot_step_exact`, `smoothPot_step_quad`). |
-| [`FeedbackListDecoding/Achievability.lean`](FeedbackListDecoding/Achievability.lean) | Fixed-$\alpha$ positive-rate theorem (`positive_rate_list_decoding`) and horizon-independent anytime prefix bound (`anytime_prefix_bound`). |
-| [`FeedbackListDecoding/RandomNoise.lean`](FeedbackListDecoding/RandomNoise.lean) | Exact zero-rate $\mathrm{BSC}(p)$ list-decoding achievability (`bsc_list_decoding_achievability`) and virtual-adversary martingale + Gibbs converse (`bsc_list_decoding_converse`). |
-| [`FeedbackListDecoding/Main.lean`](FeedbackListDecoding/Main.lean) | Top-level summary exports and `#print axioms` audit on every main theorem. |
-| [`python/compressed_feedback_code.py`](python/compressed_feedback_code.py) | Standalone Python 3.10+ polynomial-time $O(t+L)$-bucket compressed encoder/decoder, exhaustive exact-Fraction verifier (8,160 prefixes), and $m = 2^{100}$ round-trip test. |
-| [`paper/main.tex`](paper/main.tex) | Self-contained 4-page LaTeX note with full human-readable proofs. |
+| [Defs](FeedbackListDecoding/Defs.lean) | `FeedbackStrategy`, `ListDecoder`, `mismatchCount`, `totalWeight` and `optRadius` |
+| [CapacityConverse](FeedbackListDecoding/CapacityConverse.lean) | `admissibleListCode_iff_exists_decoder`, `maxListCodeSize_admissible`, the finite converse and `optListCapacity_eq_piecewise` |
+| [HybridListPotential](FeedbackListDecoding/HybridListPotential.lean) | A single choice of signs controls both possible responses |
+| [CapacityAchievability](FeedbackListDecoding/CapacityAchievability.lean) | `hybrid_list_finite_bound`, `exact_list_decoding_capacity` and `exact_list_decoding_capacity_piecewise` |
+| [Main](FeedbackListDecoding/Main.lean) | `list_capacity_limsup`, `maxListCodeSize_pos`, `existsUnique_lamStar` and `list_capacity_transition` |
+| [Radius](FeedbackListDecoding/Radius.lean) and [Achievability](FeedbackListDecoding/Achievability.lean) | Exact adversarial list-decoding radius, fixed-temperature and anytime prefix bounds |
+| [RandomNoise](FeedbackListDecoding/RandomNoise.lean) and [ZeroRate](FeedbackListDecoding/ZeroRate.lean) | Conditional miss bounds and `exact_zero_rate_list_exponent` for $m_n\ge W$, $\ln(m_n)/n\to0$ |
 
----
+The capacity above is in bits per channel use. The KL lower bound on achievable rates
+and the random-noise minimax exponent use natural logarithms. The minimax criterion bounds
+the worst conditional miss probability over the messages. The adversarial theorem uses
+all possible transcripts.
 
-## Reproducing the Lean 4 Proof and Python Verification
+## Reproduce
 
-### Lean 4 Verification
-
-Requires `elan` / Lean 4 (toolchain pinned in `lean-toolchain` to `leanprover/lean4:v4.36.0` with Mathlib `v4.36.0`):
-
-```bash
-lake exe cache get FeedbackListDecoding
-lake build
-```
-
-To verify that all main theorems use zero `sorry` and only standard axioms (`propext`, `Classical.choice`, `Quot.sound`):
+Install [elan](https://leanprover-community.github.io/get_started.html). Run in this directory
+with Bash or WSL. Lean 4.36.0 and Mathlib v4.36.0 are pinned.
 
 ```bash
-lake env lean FeedbackListDecoding/Main.lean
+lake exe cache get
+bash verify.sh
 ```
 
-### Python Compressed Encoder/Decoder Verification
+The first command fetches the Mathlib cache. [verify.sh](verify.sh) treats warnings as failures.
+[OriginalAPI.lean](OriginalAPI.lean) checks 226 original propositions and four definition
+comparisons. [Audit.lean](Audit.lean) tests the model, prints 32 named axiom lists and checks
+the imported public declarations. [Replay.lean](Replay.lean) replays local declarations
+in Lean's kernel against external imports, then traverses type and value dependencies.
+Executable recursion helpers generated by Lean are excluded as in `Lean.Replay`.
+See [AXIOM-AUDIT.txt](AXIOM-AUDIT.txt) for the recorded run.
 
-Only Python 3.10+ standard library is needed:
+## Sources
 
-```bash
-python3 python/compressed_feedback_code.py
-```
+* [Gupta and Zhang, ITCS 2025](https://doi.org/10.4230/LIPIcs.ITCS.2025.60) give background
+  on the fixed-list adversarial problem.
+* Human supervision, problem selection, verification, and publication by `singletaps`;
+  mathematical proof discovery, Lean 4 formalization, and independent cross-audit were
+  conducted collaboratively with AI reasoning assistants (Gemini and GPT/Codex).
+* The `v1` radius paper and compressed $O(t+L)$-bucket reference encoder/decoder remain
+  available in [paper/](paper/main.tex) and [python/](python/compressed_feedback_code.py).
 
-This verifies exact bit-for-bit agreement against an uncompressed `fractions.Fraction` reference implementation and KKT cone certificate across all 8,160 labeled prefixes of depth 1–8 for $(L, m)$ spanning $L \in \{1, 2, 3, 4\}$, plus a compressed round-trip test at $m = 2^{100}$, $L = 3$, $N = 260$.
+## License and citation
 
----
-
-## Scope, AI Disclosure, and Priority Note
-
-* **Scope**: For fixed $L \ge 1$, this determines the exact asymptotic $L$-list-decoding radius $\rho_L$ (requiring $m \ge 2^{L+1}-1$ for the matching upper bound) and an explicit achievable positive rate $D_{\mathrm{KL}}(\mathrm{Bern}(e)\|\mathrm{Bern}(\rho_L))$ for $0 \le e < \rho_L$, as well as the exact zero-rate $\mathrm{BSC}(p)$ list-decoding error exponent. It does not determine the exact optimal radius for small $L+1 \le m < 2^{L+1}-1$ or the optimal positive-rate tradeoff curve $R_L(e)$ across $e \in (0, \rho_L)$.
-* **AI Collaboration Disclosure**: Problem selection, oversight, verification, and publication are by a human researcher (`singletaps`). Proof discovery, extensions (compressed encoder/decoder and $\mathrm{BSC}(p)$ error exponent), Lean 4 formalization, and code verification were carried out collaboratively with AI reasoning assistants (Gemini and GPT/Codex). Every mathematical claim is independently checked by the Lean 4 kernel without `sorry`.
-* **Literature Check**: Searches of arXiv, ITCS 2025, FOCS 2026, and the original authors' publication lists as of December 2026 did not locate a prior resolution of Gupta & Zhang's $L \ge 3$ open problem, though no automated search can guarantee global priority against unindexed drafts.
+Released under the [MIT License](LICENSE). Machine-readable citation and archival
+metadata are provided in [CITATION.cff](CITATION.cff) and [.zenodo.json](.zenodo.json).

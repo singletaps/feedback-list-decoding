@@ -14,19 +14,10 @@ jobs:
         run: |
           curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
-      - name: Fetch Mathlib cache and build
-        run: |
-          lake exe cache get FeedbackListDecoding
-          lake build
-      - name: Audit axioms (zero sorry, standard axioms only)
-        run: |
-          OUT=$(lake env lean FeedbackListDecoding/Main.lean 2>&1)
-          echo "$OUT"
-          echo "$OUT" | grep -q "exact_list_decoding_radius"
-          if echo "$OUT" | grep -qi "sorry"; then
-            echo "ERROR: sorry detected in axiom audit!" >&2
-            exit 1
-          fi
+      - name: Fetch Mathlib cache
+        run: lake exe cache get FeedbackListDecoding
+      - name: Build (--wfail), regress API, audit axioms, and replay kernel declarations
+        run: bash verify.sh
 
   python:
     runs-on: ubuntu-latest

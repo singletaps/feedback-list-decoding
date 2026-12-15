@@ -1,0 +1,22 @@
+{
+  "upload_type": "software",
+  "title": "Exact Adversarial List-Decoding Capacity, Radius, and Zero-Rate Error Exponent for Binary Codes with Noiseless Feedback (Lean 4 Formalization)",
+  "creators": [
+    {
+      "name": "singletaps"
+    }
+  ],
+  "description": "Standalone Lean 4 (v4.36.0 / Mathlib v4.36.0) formalization proving for every fixed list size L >= 1: (1) the exact positive-rate adversarial binary L-list-decoding capacity curve C_L(e) = inf_{0 <= t <= e} ((rho_L - e)/(rho_L - t))(1 - h_2(t)) = (1/ln 2) sup_{lambda > 0} ((1 - 2e) lambda - max(lambda/W_L, ln cosh lambda)) for all 0 < e < rho_L = (2^L - 1)/(2^(L+1) - 1), via a smooth hybrid Bregman potential and matching inductive virtual-adversary converse; (2) the exact asymptotic L-list-decoding radius rho_L (resolving Gupta & Zhang, ITCS 2025) with anytime prefix bounds and compressed O(t+L)-bucket Python codec; and (3) the exact zero-rate BSC(p) L-list-decoding error exponent. Verified with zero sorry, zero warnings (--wfail), standard axioms only [propext, Classical.choice, Quot.sound], and full kernel replay.",
+  "access_right": "open",
+  "license": "MIT",
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "formal verification",
+    "coding theory",
+    "list decoding",
+    "noiseless feedback",
+    "adversarial channel capacity",
+    "error exponent"
+  ]
+}
