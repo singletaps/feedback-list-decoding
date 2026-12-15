@@ -2,7 +2,8 @@ cff-version: 1.2.0
 message: "If you use or reference this Lean 4 formalization, please cite it as below."
 type: software
 title: "Exact Adversarial List-Decoding Capacity, Radius, and Zero-Rate Error Exponent for Binary Codes with Noiseless Feedback (Lean 4 Formalization)"
-version: "2.0.0"
+version: "2.0.1"
+doi: "10.5281/zenodo.25222518"
 date-released: "2026-12-15"
 license: MIT
 repository-code: "https://github.com/singletaps/feedback-list-decoding"

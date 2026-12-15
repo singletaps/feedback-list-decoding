@@ -1,5 +1,8 @@
 # Binary feedback list decoding
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25222518.svg)](https://doi.org/10.5281/zenodo.25222518)
+[![Verify Lean 4 Proofs & Python Code](https://github.com/singletaps/feedback-list-decoding/actions/workflows/ci.yml/badge.svg)](https://github.com/singletaps/feedback-list-decoding/actions/workflows/ci.yml)
+
 This standalone Lean 4 project formalizes the exact positive-rate adversarial list-decoding
 capacity curve for binary codes with noiseless feedback for every fixed list size $L \ge 1$,
 extending the v1 formalization of the exact asymptotic list-decoding radius and zero-rate
